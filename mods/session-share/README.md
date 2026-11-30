@@ -1,17 +1,20 @@
 # session-share
 
-See what percentage of your consumed 5-hour and 7-day Claude quota was spent in the current session, isolated from nested or parallel sessions.
+See how much of your 5-hour and 7-day Claude quota was spent in the current session alongside the total account usage, isolated from nested or parallel sessions.
 
 ## Overview
 
-When working across multiple Claude Desktop tabs, CLI terminals, or nested executor sessions, the account-wide usage percentages reported by Claude (`five_hour` and `seven_day`) combine everything your account has consumed. `session-share` attributes quota consumption strictly to the current main session and displays the proportion (`0%`–`100%`) of your total consumed quota that happened here:
+When working across multiple Claude Desktop tabs, CLI terminals, or nested executor sessions, the account-wide usage percentages reported by Claude (`five_hour` and `seven_day`) combine everything your account has consumed. `session-share` attributes quota consumption strictly to the current main session and displays `{session}/{total}%` for each window:
 
 ```
-✓ 25% 5h·10% 7d
+✓ 6/10% 5h · 3/25% 7d
 ```
 
-- First part: share of your currently consumed 5-hour window spent in this session · second part: same for the 7-day window. With only one window reported: `✓ 25% 5h`.
-- `✓` under 50% of consumed quota · `⚠` 50%–79% · `✕` 80% or more of your consumed quota came from this session
+- First part: quota spent in this session out of the total account consumption for the 5-hour window (`session/total%`) · second part: same for the 7-day window. With only one window reported: `✓ 6/10% 5h`.
+- Values between `0%` and `0.5%` display as `<1` so active small turns remain distinct from `0`.
+- Alert glyphs reflect combined quota risk (`totalUsed + 0.2 * sessionUsed`), avoiding false alarms when overall usage is low:
+  - **Solo session (`session === total`):** `✓` under `75%` · `⚠` `75%–89%` · `✕` `90%+`
+  - **Idle session (`session === 0`):** `✓` under `90%` · `⚠` `90%–99%` · `✕` `100%`
 
 ## How it works
 

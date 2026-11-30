@@ -9,8 +9,6 @@ export type WindowKind = (typeof TRACKED_WINDOWS)[number]
 
 export type WindowShare = {
   kind: WindowKind
-  /** Percentage of currently consumed quota in this window that was spent by the current session (0–100). */
-  sharePercent: number
   /** Quota points consumed by this session in the window. */
   sessionUsed: number
   /** Total quota points consumed across the account in the window. */
@@ -151,12 +149,6 @@ export function applyRateLimits(
   }
 }
 
-export function computeSharePercent(sessionUsed: number, totalUsed: number): number {
-  if (totalUsed <= 0 || sessionUsed <= 0) return 0
-  const raw = (sessionUsed / totalUsed) * 100
-  return Math.max(0, Math.min(100, Math.round(raw)))
-}
-
 export function snapshotFromLedger(
   ledger: SessionShareLedger | null,
   rateLimits: readonly SessionRateLimit[],
@@ -167,22 +159,22 @@ export function snapshotFromLedger(
   const five = rateLimits.find(l => l.kind === FIVE_HOUR_WINDOW)
   const fiveLedger = ledger.windows[FIVE_HOUR_WINDOW]
   if (five?.resetsAt && fiveLedger) {
+    const totalUsed = Math.max(0, five.percentUsed)
     result.fiveHour = {
       kind: FIVE_HOUR_WINDOW,
-      sharePercent: computeSharePercent(fiveLedger.sessionUsed, five.percentUsed),
-      sessionUsed: fiveLedger.sessionUsed,
-      totalUsed: five.percentUsed,
+      sessionUsed: Math.min(totalUsed, fiveLedger.sessionUsed),
+      totalUsed,
     }
   }
 
   const seven = rateLimits.find(l => l.kind === SEVEN_DAY_WINDOW)
   const sevenLedger = ledger.windows[SEVEN_DAY_WINDOW]
   if (seven?.resetsAt && sevenLedger) {
+    const totalUsed = Math.max(0, seven.percentUsed)
     result.sevenDay = {
       kind: SEVEN_DAY_WINDOW,
-      sharePercent: computeSharePercent(sevenLedger.sessionUsed, seven.percentUsed),
-      sessionUsed: sevenLedger.sessionUsed,
-      totalUsed: seven.percentUsed,
+      sessionUsed: Math.min(totalUsed, sevenLedger.sessionUsed),
+      totalUsed,
     }
   }
 

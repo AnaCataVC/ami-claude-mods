@@ -1,16 +1,16 @@
 import { expect, test } from 'claude-code/testing'
 import type { SessionRateLimit, TurnUsage } from 'claude-code'
 
-import { langFrom, statusLine } from './messages'
+import { formatPercent, langFrom, statusLine, windowSeverity } from './messages'
 import {
   applyRateLimits,
-  computeSharePercent,
   emptyLedger,
   FIVE_HOUR_WINDOW,
   recordTurnComplete,
   recordTurnStart,
   SEVEN_DAY_WINDOW,
   snapshotFromLedger,
+  type WindowShare,
 } from './share'
 
 const limits = (five: number, seven: number, resetsAt = '2026-11-30T00:00:00Z'): SessionRateLimit[] => [
@@ -26,12 +26,14 @@ const makeUsage = (input: number, output: number): TurnUsage => ({
   model: 'claude-sonnet-4-6',
 })
 
-test('tracks percentage of consumed 5h and 7d quota spent in the current main session', async () => {
+test('tracks 5h and 7d quota points spent in the current main session', async () => {
   // Start session when 5h is at 20% and 7d is at 40%
   let ledger = applyRateLimits(null, limits(20, 40), true)
   let snap = snapshotFromLedger(ledger, limits(20, 40))
-  expect(snap.fiveHour?.sharePercent).toBe(0)
-  expect(snap.sevenDay?.sharePercent).toBe(0)
+  expect(snap.fiveHour?.sessionUsed).toBe(0)
+  expect(snap.fiveHour?.totalUsed).toBe(20)
+  expect(snap.sevenDay?.sessionUsed).toBe(0)
+  expect(snap.sevenDay?.totalUsed).toBe(40)
 
   // Main session runs a turn and consumes +10% on 5h (now 30%) and +5% on 7d (now 45%)
   ledger = recordTurnStart(ledger, undefined)
@@ -39,10 +41,10 @@ test('tracks percentage of consumed 5h and 7d quota spent in the current main se
   ledger = applyRateLimits(ledger, limits(30, 45), false)
 
   snap = snapshotFromLedger(ledger, limits(30, 45))
-  // 5h: 10 / 30 = 33%
-  expect(snap.fiveHour?.sharePercent).toBe(33)
-  // 7d: 5 / 45 = 11%
-  expect(snap.sevenDay?.sharePercent).toBe(11)
+  expect(snap.fiveHour?.sessionUsed).toBe(10)
+  expect(snap.fiveHour?.totalUsed).toBe(30)
+  expect(snap.sevenDay?.sessionUsed).toBe(5)
+  expect(snap.sevenDay?.totalUsed).toBe(45)
 })
 
 test('ignores quota consumed by nested or parallel sessions while this session is idle', async () => {
@@ -53,18 +55,18 @@ test('ignores quota consumed by nested or parallel sessions while this session i
   ledger = applyRateLimits(ledger, limits(25, 30), false)
   let snap = snapshotFromLedger(ledger, limits(25, 30))
   expect(snap.fiveHour?.sessionUsed).toBe(0)
-  expect(snap.fiveHour?.sharePercent).toBe(0)
+  expect(snap.fiveHour?.totalUsed).toBe(25)
   expect(snap.sevenDay?.sessionUsed).toBe(0)
-  expect(snap.sevenDay?.sharePercent).toBe(0)
+  expect(snap.sevenDay?.totalUsed).toBe(30)
 
   // Now this session runs its own turn and consumes +25% on 5h (total 50%) and +10% on 7d (total 40%)
   ledger = recordTurnStart(ledger, undefined)
   ledger = applyRateLimits(ledger, limits(50, 40), false)
   snap = snapshotFromLedger(ledger, limits(50, 40))
-  // 5h: 25 / 50 = 50%
-  expect(snap.fiveHour?.sharePercent).toBe(50)
-  // 7d: 10 / 40 = 25%
-  expect(snap.sevenDay?.sharePercent).toBe(25)
+  expect(snap.fiveHour?.sessionUsed).toBe(25)
+  expect(snap.fiveHour?.totalUsed).toBe(50)
+  expect(snap.sevenDay?.sessionUsed).toBe(10)
+  expect(snap.sevenDay?.totalUsed).toBe(40)
 })
 
 test('excludes in-process subagent token weight from the main session share', async () => {
@@ -79,8 +81,7 @@ test('excludes in-process subagent token weight from the main session share', as
   ledger = applyRateLimits(ledger, limits(30, 28), false)
   const snap = snapshotFromLedger(ledger, limits(30, 28))
   expect(snap.fiveHour?.sessionUsed).toBe(5)
-  // 5 / 30 = 17%
-  expect(snap.fiveHour?.sharePercent).toBe(17)
+  expect(snap.fiveHour?.totalUsed).toBe(30)
 })
 
 test('resets window baseline when resetsAt rolls over', async () => {
@@ -92,39 +93,107 @@ test('resets window baseline when resetsAt rolls over', async () => {
   ledger = recordTurnStart(ledger, undefined)
   ledger = applyRateLimits(ledger, limits(6, 6, '2026-11-25T15:00:00Z'), false)
   const snap = snapshotFromLedger(ledger, limits(6, 6, '2026-11-25T15:00:00Z'))
-  expect(snap.fiveHour?.sharePercent).toBe(100)
-  expect(snap.sevenDay?.sharePercent).toBe(100)
+  expect(snap.fiveHour?.sessionUsed).toBe(6)
+  expect(snap.fiveHour?.totalUsed).toBe(6)
+  expect(snap.sevenDay?.sessionUsed).toBe(6)
+  expect(snap.sevenDay?.totalUsed).toBe(6)
 })
 
-test('status line stays under 32 characters and supports English and Spanish', async () => {
+test('formats session/total% status line within 32 chars and handles <1% values', async () => {
   expect(langFrom('es')).toBe('es')
   expect(langFrom('EN')).toBe('en')
-  expect(computeSharePercent(0, 0)).toBe(0)
+  expect(statusLine({}, 'en')).toBeUndefined()
+
+  expect(formatPercent(0)).toBe('0')
+  expect(formatPercent(0.4)).toBe('<1')
+  expect(formatPercent(0.5)).toBe('1')
 
   let ledger = applyRateLimits(emptyLedger(), limits(20, 40), true)
   ledger = recordTurnStart(ledger, undefined)
   ledger = applyRateLimits(ledger, limits(40, 50), false)
   const snap = snapshotFromLedger(ledger, limits(40, 50))
 
-  // 5h: 20/40 = 50%, 7d: 10/50 = 20% -> maxShare = 50 -> warning glyph
+  // Low overall utilization (20/40% 5h, 10/50% 7d) stays OK (✓)
   const lineEn = statusLine(snap, 'en')
   const lineEs = statusLine(snap, 'es')
-  expect(lineEn).toBe('⚠ 50% 5h·20% 7d')
-  expect(lineEs).toBe('⚠ 50% 5h·20% 7d')
+  expect(lineEn).toBe('✓ 20/40% 5h · 10/50% 7d')
+  expect(lineEs).toBe('✓ 20/40% 5h · 10/50% 7d')
   expect((lineEn ?? '').length).toBeLessThanOrEqual(32)
 
   // Single window formatting
   const onlyFive = statusLine({ fiveHour: snap.fiveHour }, 'es')
-  expect(onlyFive).toBe('⚠ 50% 5h')
-  expect((onlyFive ?? '').length).toBeLessThanOrEqual(32)
+  expect(onlyFive).toBe('✓ 20/40% 5h')
 
-  // High share (>= 80%) uses ✕
-  const highLine = statusLine(
+  const onlySeven = statusLine({ sevenDay: snap.sevenDay }, 'en')
+  expect(onlySeven).toBe('✓ 10/50% 7d')
+
+  // Sub-0.5% session activity renders as <1
+  const subOne = statusLine(
     {
-      fiveHour: { kind: FIVE_HOUR_WINDOW, sharePercent: 85, sessionUsed: 17, totalUsed: 20 },
-      sevenDay: { kind: SEVEN_DAY_WINDOW, sharePercent: 10, sessionUsed: 5, totalUsed: 50 },
+      fiveHour: { kind: FIVE_HOUR_WINDOW, sessionUsed: 0.4, totalUsed: 5 },
+      sevenDay: { kind: SEVEN_DAY_WINDOW, sessionUsed: 0.2, totalUsed: 0.4 },
     },
     'en',
   )
-  expect(highLine).toBe('✕ 85% 5h·10% 7d')
+  expect(subOne).toBe('✓ <1/5% 5h · <1/<1% 7d')
+
+  // Worst-case 100/100% stays under 32 characters
+  const maxLine = statusLine(
+    {
+      fiveHour: { kind: FIVE_HOUR_WINDOW, sessionUsed: 100, totalUsed: 100 },
+      sevenDay: { kind: SEVEN_DAY_WINDOW, sessionUsed: 100, totalUsed: 100 },
+    },
+    'en',
+  )
+  expect(maxLine).toBe('✕ 100/100% 5h · 100/100% 7d')
+  expect((maxLine ?? '').length).toBeLessThanOrEqual(32)
+})
+
+test('evaluates alert glyph from weighted session and total quota risk', async () => {
+  const five = (sessionUsed: number, totalUsed: number): WindowShare => ({
+    kind: FIVE_HOUR_WINDOW,
+    sessionUsed,
+    totalUsed,
+  })
+
+  // Low total utilization stays ✓ even if this session did most of the work
+  expect(windowSeverity(five(6, 10))).toBe(0)
+  expect(windowSeverity(five(50, 50))).toBe(0)
+
+  // Solo session breakpoints: 75% -> ⚠, 90% -> ✕
+  expect(windowSeverity(five(74, 74))).toBe(0)
+  expect(windowSeverity(five(75, 75))).toBe(1)
+  expect(windowSeverity(five(89, 89))).toBe(1)
+  expect(windowSeverity(five(90, 90))).toBe(2)
+
+  // Idle session breakpoints: 90% -> ⚠, 100% -> ✕
+  expect(windowSeverity(five(0, 85))).toBe(0)
+  expect(windowSeverity(five(0, 90))).toBe(1)
+  expect(windowSeverity(five(10, 98))).toBe(1)
+  expect(windowSeverity(five(0, 100))).toBe(2)
+
+  // Heavy mixed usage
+  expect(windowSeverity(five(40, 82))).toBe(1)
+  expect(windowSeverity(five(50, 98))).toBe(2)
+
+  // Status line uses the worst severity across reported windows
+  expect(
+    statusLine(
+      {
+        fiveHour: five(6, 10),
+        sevenDay: { kind: SEVEN_DAY_WINDOW, sessionUsed: 40, totalUsed: 82 },
+      },
+      'en',
+    ),
+  ).toBe('⚠ 6/10% 5h · 40/82% 7d')
+
+  expect(
+    statusLine(
+      {
+        fiveHour: five(50, 98),
+        sevenDay: { kind: SEVEN_DAY_WINDOW, sessionUsed: 5, totalUsed: 30 },
+      },
+      'en',
+    ),
+  ).toBe('✕ 50/98% 5h · 5/30% 7d')
 })
