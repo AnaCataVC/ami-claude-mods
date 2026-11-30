@@ -1,5 +1,7 @@
 # context-guard
 
+> **Status: Unmaintained / Not in active use.** This mod is kept in the repository for reference only and is no longer actively maintained or loaded by default.
+
 Environment profile safety guard for GitHub accounts and Kubernetes clusters in Claude Code.
 
 ## Overview

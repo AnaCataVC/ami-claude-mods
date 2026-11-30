@@ -35,10 +35,10 @@ This repository provides nine decoupled, privacy-safe, and self-contained plugin
 | **[`close-checklist`](mods/close-checklist)** | `tool.call`, `session.end`, `command.run` | Side Pane & Toast | Pre-exit safety inspector tracking uncommitted Git status, active Docker containers/volumes, and lingering tasks via `/closing-checklist`. |
 | **[`child-sessions`](mods/child-sessions)** | `session.receive`, `tool.call`, `ui.render` | Above Prompt Banner | Inter-agent messaging inbox that prioritizes blocking questions and provides quick action buttons to reply, view, or dismiss. |
 | **[`cleanroom-guard`](mods/cleanroom-guard)** | `tool.call` | Toast & Circuit Breaker | Strict Double-Blind Cleanroom isolation for TDD subagents, preventing test data leakage and confirmation bias. |
-| **[`context-guard`](mods/context-guard)** | `tool.call`, `session.start`, `ui.render` | Status Bar & `AbovePrompt` | Multi-profile guard that aligns active GitHub CLI accounts with target workspaces and forbids bare `kubectl` on production clusters. |
+| **[`context-guard`](mods/context-guard)** *(unmaintained)* | `tool.call`, `session.start` | Status Bar | *(Not in active use)* Multi-profile guard that aligns active GitHub CLI accounts with target workspaces and forbids bare `kubectl` on production clusters. |
 | **[`orchestrate-plan`](mods/orchestrate-plan)** | `tool.call`, `command.run`, `ui.render` | Side Pane, Status Bar & Toast | Live progress pane for an orchestrator's `plan.md` (`/plan-progress`), plus the skill that keeps the plan in the contract the pane reads and launches executor sessions. |
 | **[`quota-pace`](mods/quota-pace)** | `session.start`, `session.measure` | Status Bar & Toast | Paces the weekly usage limit across your workdays (20% per day on Mon–Fri by default) and warns once a day when usage passes today's target. |
-| **[`session-share`](mods/session-share)** | `session.start`, `turn.start`, `turn.complete`, `session.measure`, `session.end` | Status Bar | Shows what percentage of your consumed 5-hour and 7-day quota was spent in the current main session, excluding nested or parallel sessions. |
+| **[`session-share`](mods/session-share)** | `session.start`, `turn.start`, `turn.complete`, `session.measure`, `session.end` | Status Bar | Shows how much of your 5-hour and 7-day quota was spent in the current main session vs. total account usage (`session/total%`), excluding nested or parallel sessions. |
 
 ---
 
@@ -128,7 +128,7 @@ Claude Desktop loads plugins declaratively from your global configuration file:
    Add the `CLAUDE_CODE_PLUGIN_DIRS` setting to your global settings:
    ```json
    {
-     "CLAUDE_CODE_PLUGIN_DIRS": "~/.claude/mods/child-sessions:~/.claude/mods/cleanroom-guard:~/.claude/mods/close-checklist:~/.claude/mods/context-guard:~/.claude/mods/hooks-viewer:~/.claude/mods/orchestrate-plan:~/.claude/mods/quota-pace:~/.claude/mods/undelegated-reads"
+     "CLAUDE_CODE_PLUGIN_DIRS": "~/.claude/mods/child-sessions:~/.claude/mods/cleanroom-guard:~/.claude/mods/close-checklist:~/.claude/mods/hooks-viewer:~/.claude/mods/orchestrate-plan:~/.claude/mods/quota-pace:~/.claude/mods/session-share:~/.claude/mods/undelegated-reads"
    }
    ```
    *(On Windows, use semicolons `;` as the path delimiter, e.g. `C:/path/to/.claude/mods/...`)*.
