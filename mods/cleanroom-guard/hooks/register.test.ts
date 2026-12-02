@@ -18,8 +18,8 @@ function fakeEngine(on: On, toasts: string[] = [], clock = { now: 1_000_000 }, s
   on('clock.now' as never, async () => ({ value: clock.now }) as never)
   on('agent.list' as never, async () => ({
     value: [
-      { id: 'impl1', type: 'code-implementer-jr' },
-      { id: 'tw1', type: 'test-writer-jr' },
+      { id: 'impl1', type: 'code-implementer' },
+      { id: 'tw1', type: 'test-writer' },
       { id: 'builder1', type: 'ami-cleanroom-builder' },
       { id: 'tester1', type: 'ami-cleanroom-tester' },
     ],
@@ -43,7 +43,7 @@ test('es: toast is Spanish with the basename while the deny reason stays English
   await startSession($)
   const result = await $.tool.call({ tool: 'Write', file_path: 'C:\\repo\\src\\app.py', agentId: 'tw1' } as never)
   expect(result.deny).toContain('may only write tests (C:\\repo\\src\\app.py)')
-  expect(toasts[0]).toBe('cleanroom: bloqueé a test-writer-jr escribir app.py')
+  expect(toasts[0]).toBe('cleanroom: bloqueé a test-writer escribir app.py')
 })
 
 test('en: toast names the agent and the basename, differs from Spanish, and the deny reason is unchanged', async ($, on) => {
@@ -53,7 +53,7 @@ test('en: toast names the agent and the basename, differs from Spanish, and the 
   const result = await $.tool.call({ tool: 'Write', file_path: 'C:\\repo\\src\\app.py', agentId: 'tw1' } as never)
   expect(result.deny).toContain('may only write tests (C:\\repo\\src\\app.py)')
   expect(toasts.length).toBe(1)
-  expect(toasts[0]).toContain('test-writer-jr')
+  expect(toasts[0]).toContain('test-writer')
   expect(toasts[0]).toContain('app.py')
   expect(toasts[0]).not.toContain('bloqueé')
 })
@@ -84,7 +84,7 @@ test('a block toasts the rule once per window; a later block after the gap toast
   expect((await read()).deny).toBeDefined()
   expect((await read()).deny).toBeDefined()
   expect(toasts.length).toBe(1)
-  expect(toasts[0]).toBe('cleanroom: bloqueé a code-implementer-jr leer test_x.py')
+  expect(toasts[0]).toBe('cleanroom: bloqueé a code-implementer leer test_x.py')
   clock.now += 21_000
   await read()
   expect(toasts.length).toBe(2)

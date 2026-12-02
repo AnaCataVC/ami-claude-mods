@@ -4,20 +4,18 @@
 import { t } from './messages'
 import type { Lang } from './messages'
 
-export const IMPLEMENTER = 'code-implementer-jr'
-export const TEST_WRITER = 'test-writer-jr'
+export const IMPLEMENTER = 'code-implementer'
+export const TEST_WRITER = 'test-writer'
 export const AMI_BUILDER = 'ami-cleanroom-builder'
 export const AMI_TESTER = 'ami-cleanroom-tester'
 
 const IMPLEMENTER_ROLES = new Set([
-  'code-implementer-jr',
   'ami-cleanroom-builder',
   'cleanroom-builder',
   'code-implementer',
 ])
 
 const TEST_WRITER_ROLES = new Set([
-  'test-writer-jr',
   'ami-cleanroom-tester',
   'cleanroom-tester',
   'test-writer',
