@@ -1,5 +1,7 @@
 # close-checklist
 
+> **Status: Unmaintained / Not in active use.** This mod is kept in the repository for reference only and is no longer actively maintained or loaded by default.
+
 Pre-exit inspection pane and safety checklist tracking uncommitted Git status, running Docker containers, and active background resources before closing a Claude Code session.
 
 ## Overview
