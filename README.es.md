@@ -31,7 +31,7 @@ Este repositorio proporciona nueve plugins desacoplados, seguros para la privaci
 | Mod | Tipos de Hook | Superficie Principal | Descripción |
 | :--- | :--- | :--- | :--- |
 | **[`hooks-viewer`](mods/hooks-viewer)** | `session.start`, `command.run`, `ui.render` | Panel Lateral (`Pane`) | Panel interactivo de inspección y comando `/hooks-panel` que lista todos los hooks configurados y mods cargados a través de las distintas capas de ajustes. |
-| **[`undelegated-reads`](mods/undelegated-reads)** | `tool.call`, `prompt.submit`, `ui.render` | Barra de Estado y `AbovePrompt` | Indicador visual en tiempo real e interruptor de seguridad que contabiliza lecturas mecánicas consecutivas y fuerza la delegación en subagentes exploradores. |
+| **[`undelegated-reads`](mods/undelegated-reads)** | `session.start`, `tool.call`, `prompt.submit` | Barra de Estado | Cuenta lecturas y búsquedas mecánicas consecutivas, muestra una línea de estado desde 7/10 y deniega la 10.ª hasta que la exploración se delegue a un subagente. |
 | **[`close-checklist`](mods/close-checklist)** *(sin mantenimiento)* | `tool.call`, `session.end`, `command.run` | Panel Lateral y Toast | *(Sin uso activo)* Inspector de seguridad previo a la salida que rastrea cambios pendientes en Git, contenedores/volúmenes Docker activos y procesos huérfanos mediante `/closing-checklist`. |
 | **[`child-sessions`](mods/child-sessions)** | `session.receive`, `tool.call`, `ui.render` | Banda sobre el Prompt | Bandeja de mensajería entre agentes y sesiones que prioriza preguntas bloqueantes y ofrece botones de acción rápida para responder, visualizar o descartar. |
 | **[`cleanroom-guard`](mods/cleanroom-guard)** | `tool.call` | Notificación Toast e Interceptor | Aislamiento estricto Cleanroom Doble Ciego para subagentes en flujos TDD, evitando la fuga de información de pruebas y el sesgo de confirmación. |
@@ -83,7 +83,7 @@ flowchart TD
 | `hooks-viewer` | `session.start`, `command.run` | Lectura inmutable de ajustes; no altera la ejecución de hooks. |
 | `undelegated-reads` | `tool.call` (`Read`, `Grep`, `Glob`, shell) | Protege la ventana de contexto principal; no restringe subagentes. |
 | `close-checklist` | `tool.call` (`Write`, `Edit`, shell, Docker, worktrees) | Auditoría de recursos sin bloquear el flujo normal de herramientas. |
-| `child-sessions` | `session.receive`, `tool.call` (`SendMessage`) | Preserva encabezados de sobre; descarta destinatarios inalcanzables. |
+| `child-sessions` | `session.receive`, `tool.call` (`SendMessage`) | Quita las etiquetas de sobre de las vistas previas; no registra mensajes salientes a sus propios subagentes. |
 | `cleanroom-guard` | `tool.call` (`Read`, `Write`, `Edit`, `Bash`, `PowerShell`) | Subagentes restringidos a su contrato; bucle principal inalterado. |
 | `context-guard` | `tool.call` (`kubectl`, `git`), `session.start` | Previene mutaciones globales exigiendo el parámetro `--context`. |
 | `orchestrate-plan` | `tool.call`, `command.run`, `ui.render` | Concilia las tareas de `plan.md` con sesiones activas y PRs fusionados sin mutar el archivo. |
@@ -184,7 +184,7 @@ Una vez iniciado Claude Desktop o Claude Code, confirma que los mods están oper
 
 1. Ejecuta `/hooks-panel` para abrir el panel lateral interactivo de **`hooks-viewer`** con la lista de plugins, hooks y capas de configuración activas.
 2. Ejecuta `/closing-checklist` para activar **`close-checklist`** e inspeccionar cambios pendientes de Git, contenedores Docker y tareas en segundo plano antes de cerrar tu jornada.
-3. Observa los indicadores de estado: **`undelegated-reads`** y **`context-guard`** mostrarán en tiempo real el medidor de lecturas y el perfil de entorno activo.
+3. Observa los indicadores de estado: **`undelegated-reads`** muestra una línea de estado al acumular 7 lecturas mecánicas consecutivas, y **`context-guard`** muestra el perfil de entorno activo.
 
 ### Validación de Mods
 

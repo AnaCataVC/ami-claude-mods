@@ -31,7 +31,7 @@ This repository provides nine decoupled, privacy-safe, and self-contained plugin
 | Mod | Hook Types | Primary Surface | Description |
 | :--- | :--- | :--- | :--- |
 | **[`hooks-viewer`](mods/hooks-viewer)** | `session.start`, `command.run`, `ui.render` | Side Pane (`Pane`) | Interactive inspector panel and `/hooks-panel` command listing all configured hooks and active plugins across settings layers. |
-| **[`undelegated-reads`](mods/undelegated-reads)** | `tool.call`, `prompt.submit`, `ui.render` | Status Bar & `AbovePrompt` | Real-time gauge and circuit breaker that counts mechanical searches and enforces subagent exploration delegation. |
+| **[`undelegated-reads`](mods/undelegated-reads)** | `session.start`, `tool.call`, `prompt.submit` | Status Bar | Counts consecutive mechanical reads and searches, shows a status line from 7/10, and denies the 10th until exploration is delegated to a subagent. |
 | **[`close-checklist`](mods/close-checklist)** *(unmaintained)* | `tool.call`, `session.end`, `command.run` | Side Pane & Toast | *(Not in active use)* Pre-exit safety inspector tracking uncommitted Git status, active Docker containers/volumes, and lingering tasks via `/closing-checklist`. |
 | **[`child-sessions`](mods/child-sessions)** | `session.receive`, `tool.call`, `ui.render` | Above Prompt Banner | Inter-agent messaging inbox that prioritizes blocking questions and provides quick action buttons to reply, view, or dismiss. |
 | **[`cleanroom-guard`](mods/cleanroom-guard)** | `tool.call` | Toast & Circuit Breaker | Strict Double-Blind Cleanroom isolation for TDD subagents, preventing test data leakage and confirmation bias. |
@@ -83,7 +83,7 @@ flowchart TD
 | `hooks-viewer` | `session.start`, `command.run` | Reads settings immutably; does not mutate hook execution. |
 | `undelegated-reads` | `tool.call` (`Read`, `Grep`, `Glob`, shell) | Preserves main context window; subagent calls pass unrestricted. |
 | `close-checklist` | `tool.call` (`Write`, `Edit`, shell, Docker, worktrees) | Best-effort resource accounting; never halts runtime tools. |
-| `child-sessions` | `session.receive`, `tool.call` (`SendMessage`) | Preserves envelope headers; drops unaddressable message targets. |
+| `child-sessions` | `session.receive`, `tool.call` (`SendMessage`) | Strips envelope tags from previews; does not record outbound messages to its own subagents. |
 | `cleanroom-guard` | `tool.call` (`Read`, `Write`, `Edit`, `Bash`, `PowerShell`) | Subagents restricted to contractual boundaries; main loop unaffected. |
 | `context-guard` | `tool.call` (`kubectl`, `git`), `session.start` | Prevents cluster-wide mutations by requiring explicit `--context`. |
 | `orchestrate-plan` | `tool.call`, `command.run`, `ui.render` | Reconciles `plan.md` tasks against live sessions and merged PRs without mutating the file. |
@@ -184,7 +184,7 @@ Once Claude Desktop or Claude Code starts, confirm that your mods are active:
 
 1. Run `/hooks-panel` to open the interactive **`hooks-viewer`** side pane listing all active plugins, hooks, and settings layers.
 2. Run `/closing-checklist` to trigger **`close-checklist`** and inspect uncommitted Git changes, Docker containers, and background tasks before finishing your work.
-3. Check status indicators: **`undelegated-reads`** and **`context-guard`** display real-time read gauges and active environment profiles.
+3. Check status indicators: **`undelegated-reads`** shows a status line once 7 consecutive mechanical reads accumulate, and **`context-guard`** shows the active environment profile.
 
 ### Validating Mods
 
