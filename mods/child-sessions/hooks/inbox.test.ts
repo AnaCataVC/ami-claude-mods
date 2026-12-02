@@ -61,7 +61,11 @@ test('clampLines keeps the first lines and marks the cut', async () => {
 
 test('the reply instruction names the tool that can reach the peer', () => {
   expect(replyInstruction({ name: 'P3-c', key: 'uds:pipe' })).toContain('SendMessage with to: uds:pipe')
-  expect(replyInstruction({ name: 'P3-c', key: 'local_abc' })).toContain('session_id: local_abc')
+  expect(replyInstruction({ name: 'P3-c', key: 'local_abc' })).toContain('send_message with session_id: local_abc')
+  const viaAlias = replyInstruction({ name: 'P3-c', key: 'uds:pipe', aliases: ['uds:pipe', 'local_def'] })
+  expect(viaAlias).toContain('send_message with session_id: local_def')
+  expect(viaAlias).not.toContain('SendMessage')
+  expect(replyInstruction({ name: 'worker', key: 'worker' })).toContain('list_sessions {linked: true}')
 })
 
 test('stripEnvelope removes the agent-message tags and the leading sender line', () => {

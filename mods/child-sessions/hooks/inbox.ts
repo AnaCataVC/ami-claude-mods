@@ -39,10 +39,16 @@ export function clampLines(text: string, max: number): string {
   return lines.length > max ? [...lines.slice(0, max), '…'].join('\n') : text
 }
 
-export function replyInstruction(peer: Pick<Peer, 'name' | 'key'>): string {
-  const how = peer.key.startsWith('local_')
-    ? `Use session messaging tool with session_id: ${peer.key} (e.g. mcp__ccd_session_mgmt__send_message)`
-    : `Use SendMessage with to: ${peer.key}`
+// Desktop sessions are only reachable through send_message with their local_ id, which may
+// arrive as an alias (from-session, a prior outbound) while the key stays a uds: address.
+// SendMessage rejects local_ ids and bare names, so anything else needs a session lookup.
+export function replyInstruction(peer: Pick<Peer, 'name' | 'key'> & { aliases?: string[] }): string {
+  const sessionId = [peer.key, ...(peer.aliases ?? [])].find(id => id.startsWith('local_'))
+  const how = sessionId
+    ? `Use mcp__ccd_session_mgmt__send_message with session_id: ${sessionId}`
+    : SESSION_ADDRESS.test(peer.key)
+      ? `Use SendMessage with to: ${peer.key}`
+      : `Find the session_id of "${peer.key}" in mcp__ccd_session_mgmt__list_sessions {linked: true}, then use mcp__ccd_session_mgmt__send_message`
   return `Read the latest message from ${peer.name} and reply to it.\n${how}`
 }
 
