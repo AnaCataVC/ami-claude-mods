@@ -51,7 +51,7 @@ Directives and invariants for developing, testing, and packaging plugins for Cla
 
 ## 4. Exact Subagent Role Matching (Cleanroom & Gating)
 - **Avoid Over-Broad Regexes:** In tool interceptors (`tool.call`) gating subagent capabilities by role (e.g., Cleanroom TDD), do not use broad substring matches like `/builder/i` or `/tester/i`. These inadvertently block domain agents such as `page-builder` or `qa-reviewer`.
-- Use explicit lookup sets (`new Set(['ami-cleanroom-builder', 'code-implementer-jr'])`) and strip plugin/package namespaces before matching.
+- Use explicit lookup sets (`new Set(['ami-cleanroom-builder', 'cleanroom-builder'])`) and strip plugin/package namespaces before matching.
 
 ---
 

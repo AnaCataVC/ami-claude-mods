@@ -17,7 +17,7 @@ Directives and constraints for AI coding agents and contributors working in `ami
 
 3. **External Public Ecosystems (`amiga-ia`) Must Be Strictly Optional:**
    - Every mod in this repository must work **100% standalone** out of the box without requiring external plugins or skills to be installed.
-   - Integration with the public **[Amiga IA (`amiga-ia`)](https://github.com/AnaCataVC/amiga-ia)** ecosystem (such as `ami-orchestrate-cleanroom`, `ami-cleanroom-builder`, `ami-cleanroom-tester`) must always be documented as **optional** and linked to `https://github.com/AnaCataVC/amiga-ia`, while supporting generic standalone role names (`cleanroom-builder`, `cleanroom-tester`, `code-implementer`, `code-implementer-jr`, `test-writer`, `test-writer-jr`).
+   - Integration with the public **[Amiga IA (`amiga-ia`)](https://github.com/AnaCataVC/amiga-ia)** ecosystem (such as `ami-orchestrate-cleanroom`, `ami-cleanroom-builder`, `ami-cleanroom-tester`) must always be documented as **optional** and linked to `https://github.com/AnaCataVC/amiga-ia`, while supporting generic standalone role names (`cleanroom-builder`, `cleanroom-tester`, `code-implementer`, `test-writer`).
 
 4. **Local Configuration Files (`~/.claude/*`) Must Be Optional, Documented & Gitignored:**
    - Any mod or bundled skill that reads a user- or machine-specific configuration file outside the repository (such as `~/.claude/context-guard.json` or `~/.claude/orchestrate-plan.local.md`) must:
