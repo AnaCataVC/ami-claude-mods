@@ -22,7 +22,7 @@
 
 While widely used in terminal sessions via the CLI, `ami-claude-mods` is designed as a first-class companion for **Claude Desktop**—serving as a primary daily-driver environment where side panes (`Pane`), banners (`AbovePrompt`), status gauges, and toast alerts render as native desktop GUI controls.
 
-This repository provides nine decoupled, privacy-safe, and self-contained plugins designed to enhance reliability, visibility, and safety without modifying Claude core binaries.
+This repository provides seven decoupled, privacy-safe, and self-contained plugins designed to enhance reliability, visibility, and safety without modifying Claude core binaries.
 
 ---
 
@@ -32,10 +32,8 @@ This repository provides nine decoupled, privacy-safe, and self-contained plugin
 | :--- | :--- | :--- | :--- |
 | **[`hooks-viewer`](mods/hooks-viewer)** | `session.start`, `command.run`, `ui.render` | Side Pane (`Pane`) | Interactive inspector panel and `/hooks-panel` command listing all configured hooks and active plugins across settings layers. |
 | **[`undelegated-reads`](mods/undelegated-reads)** | `session.start`, `tool.call`, `prompt.submit` | Status Bar | Counts consecutive mechanical reads and searches, shows a status line from 7/10, and denies the 10th until exploration is delegated to a subagent. |
-| **[`close-checklist`](mods/close-checklist)** *(unmaintained)* | `tool.call`, `session.end`, `command.run` | Side Pane & Toast | *(Not in active use)* Pre-exit safety inspector tracking uncommitted Git status, active Docker containers/volumes, and lingering tasks via `/closing-checklist`. |
 | **[`child-sessions`](mods/child-sessions)** | `session.receive`, `tool.call`, `ui.render` | Above Prompt Banner | Inter-agent messaging inbox that prioritizes blocking questions and provides quick action buttons to reply, view, or dismiss. |
 | **[`cleanroom-guard`](mods/cleanroom-guard)** | `tool.call` | Toast & Circuit Breaker | Strict Double-Blind Cleanroom isolation for TDD subagents, preventing test data leakage and confirmation bias. |
-| **[`context-guard`](mods/context-guard)** *(unmaintained)* | `tool.call`, `session.start` | Status Bar | *(Not in active use)* Multi-profile guard that aligns active GitHub CLI accounts with target workspaces and forbids bare `kubectl` on production clusters. |
 | **[`orchestrate-plan`](mods/orchestrate-plan)** | `tool.call`, `command.run`, `ui.render` | Side Pane, Status Bar & Toast | Live progress pane for an orchestrator's `plan.md` (`/plan-progress`), plus the skill that keeps the plan in the contract the pane reads and launches executor sessions. |
 | **[`quota-pace`](mods/quota-pace)** | `session.start`, `session.measure` | Status Bar & Toast | Paces the weekly usage limit across your workdays (20% per day on Mon–Fri by default) and warns once a day when usage passes today's target. |
 | **[`session-share`](mods/session-share)** | `session.start`, `turn.start`, `turn.complete`, `session.measure`, `session.end` | Status Bar | Shows how much of your 5-hour and 7-day quota was spent in the current main session vs. total account usage (`session/total%`), excluding nested or parallel sessions. |
@@ -58,22 +56,20 @@ flowchart TD
     subgraph Plugins["ami-claude-mods Suite"]
         HV["hooks-viewer"]
         UR["undelegated-reads"]
-        CC["close-checklist"]
         CS["child-sessions"]
         CG["cleanroom-guard"]
-        CXG["context-guard"]
         OP["orchestrate-plan"]
         QP["quota-pace"]
     end
 
-    Bus -->|"session.start / session.end"| HV & CC & CXG & QP
-    Bus -->|"tool.call interception"| UR & CC & CS & CG & CXG & OP
+    Bus -->|"session.start / session.end"| HV & QP
+    Bus -->|"tool.call interception"| UR & CS & CG & OP
     Bus -->|"session.receive"| CS
     Bus -->|"session.measure"| QP
-    Bus -->|"command.run (/closing-checklist, /hooks-panel, /plan-progress)"| HV & CC & OP
+    Bus -->|"command.run (/hooks-panel, /plan-progress)"| HV & OP
 
-    HV & UR & CC & CS & CXG & OP & QP -->|"$.state.set / $.state.get"| State
-    HV & UR & CC & CS & CXG & OP & QP -->|"$.ui.resolve (Box, Text, Button)"| UI
+    HV & UR & CS & OP & QP -->|"$.state.set / $.state.get"| State
+    HV & UR & CS & OP & QP -->|"$.ui.resolve (Box, Text, Button)"| UI
 ```
 
 ### Component Responsibility Matrix
@@ -82,10 +78,8 @@ flowchart TD
 | :--- | :--- | :--- |
 | `hooks-viewer` | `session.start`, `command.run` | Reads settings immutably; does not mutate hook execution. |
 | `undelegated-reads` | `tool.call` (`Read`, `Grep`, `Glob`, shell) | Preserves main context window; subagent calls pass unrestricted. |
-| `close-checklist` | `tool.call` (`Write`, `Edit`, shell, Docker, worktrees) | Best-effort resource accounting; never halts runtime tools. |
 | `child-sessions` | `session.receive`, `tool.call` (`SendMessage`) | Strips envelope tags from previews; does not record outbound messages to its own subagents. |
 | `cleanroom-guard` | `tool.call` (`Read`, `Write`, `Edit`, `Bash`, `PowerShell`) | Subagents restricted to contractual boundaries; main loop unaffected. |
-| `context-guard` | `tool.call` (`kubectl`, `git`), `session.start` | Prevents cluster-wide mutations by requiring explicit `--context`. |
 | `orchestrate-plan` | `tool.call`, `command.run`, `ui.render` | Reconciles `plan.md` tasks against live sessions and merged PRs without mutating the file. |
 | `quota-pace` | `session.start`, `session.measure` | Calculates workday pacing against the 7-day rate limit window without network calls. |
 | `session-share` | `session.start`, `turn.start`, `turn.complete`, `session.measure`, `session.end` | Attributes 5-hour and 7-day quota consumption to the active main session without counting nested or parallel sessions. |
@@ -122,7 +116,7 @@ Claude Desktop loads plugins declaratively from your global configuration file:
    ```bash
    npm run install-mods
    ```
-   This copies all eight mods into `~/.claude/mods/`.
+   This copies all seven mods into `~/.claude/mods/`.
 
 2. **Configure persistence in `~/.claude/settings.json`:**
    Add the `CLAUDE_CODE_PLUGIN_DIRS` setting to your global settings:
@@ -175,7 +169,7 @@ Every mod shows its panes, toasts, status lines and command descriptions in Engl
 
 Only the exact value `es` (case and surrounding spaces ignored) selects Spanish; anything else, including an unset variable, falls back to English. The setting is read when a session starts. It does not change:
 
-- slash command names (`/closing-checklist`, `/hooks-panel`, `/plan-progress`);
+- slash command names (`/hooks-panel`, `/plan-progress`);
 - text addressed to the model, such as block reasons;
 - the keywords `orchestrate-plan` accepts in `plan.md` (both Spanish and English headers and status words are always accepted regardless of `CLAUDE_MODS_LANG`; the setting only changes what the pane displays).
 ### Verifying Loaded Mods
@@ -183,8 +177,7 @@ Only the exact value `es` (case and surrounding spaces ignored) selects Spanish;
 Once Claude Desktop or Claude Code starts, confirm that your mods are active:
 
 1. Run `/hooks-panel` to open the interactive **`hooks-viewer`** side pane listing all active plugins, hooks, and settings layers.
-2. Run `/closing-checklist` to trigger **`close-checklist`** and inspect uncommitted Git changes, Docker containers, and background tasks before finishing your work.
-3. Check status indicators: **`undelegated-reads`** shows a status line once 7 consecutive mechanical reads accumulate, and **`context-guard`** shows the active environment profile.
+2. Check status indicators: **`undelegated-reads`** shows a status line once 7 consecutive mechanical reads accumulate, and **`quota-pace`** / **`session-share`** report usage metrics.
 
 ### Validating Mods
 
@@ -232,8 +225,7 @@ For an in-depth breakdown of technical constraints, engine bugs prevented, and p
 2. **Top-Level Function Scope for Engine Reference (`$`):** Static analysis in the plugin validator strictly enforces that the engine parameter `$` cannot be passed to nested lambdas or functions declared inside the `register` hook closure. Helper functions requiring `$` must be declared as top-level module functions (`async function helper($: Engine) { ... }`).
 3. **Double-Blind Cleanroom Synergy:** Automated TDD with AI agents suffers from confirmation bias when test writers inspect source implementations. By implementing `cleanroom-guard`, we decouple the builder (`cleanroom-builder`, `code-implementer`, `ami-cleanroom-builder`) and the test author (`cleanroom-tester`, `test-writer`, `ami-cleanroom-tester`), working standalone with generic Cleanroom roles or integrating optionally with the `ami-orchestrate-cleanroom` skill from [Amiga IA](https://github.com/AnaCataVC/amiga-ia).
 4. **Declarative State Registration in TypeScript Declarations:** Any atomic key managed by a plugin (`atom({ plugin, key })`) must be formally declared in `types/index.d.ts` extending `interface PluginState`. Failure to declare state keys triggers compilation and validation rejection, preventing untyped state collisions across active plugins.
-5. **Configurable Profile Guards for Multi-Tenant Workstations:** Hardcoding account usernames or directory paths destroys open-source portability. By abstracting `context-guard` into a declarative JSON schema (`context-guard.json`), developers can map custom corporate and personal folders, prevent bare `kubectl` mutations, and prevent accidental Git commits across distinct GitHub profiles.
-6. **Dual Host Environment Parity (Desktop GUI & CLI Terminal):** The Claude engine resolves UI elements through `$.ui.resolve` to allow plugins to run identically in both Claude Desktop and the terminal CLI. In Claude Desktop, panels like `hooks-viewer` render as interactive side drawers while status metrics and banners anchor directly above the prompt and status footer. Configuration persistence is centralized via `~/.claude/settings.json`, ensuring both desktop and terminal sessions share active mods automatically.
+5. **Dual Host Environment Parity (Desktop GUI & CLI Terminal):** The Claude engine resolves UI elements through `$.ui.resolve` to allow plugins to run identically in both Claude Desktop and the terminal CLI. In Claude Desktop, panels like `hooks-viewer` render as interactive side drawers while status metrics and banners anchor directly above the prompt and status footer. Configuration persistence is centralized via `~/.claude/settings.json`, ensuring both desktop and terminal sessions share active mods automatically.
 
 ---
 

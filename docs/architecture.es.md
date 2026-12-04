@@ -30,7 +30,7 @@ sequenceDiagram
     autonumber
     actor User as Desarrollador / Agente
     participant Engine as Motor de Claude Code
-    participant Guard as Hooks Pre-Tool (context-guard / cleanroom-guard / undelegated-reads)
+    participant Guard as Hooks Pre-Tool (cleanroom-guard / undelegated-reads)
     participant Tool as Ejecutor de Herramienta (Read, Bash, etc.)
     participant UI as Superficies UI (AbovePrompt / Pane)
 

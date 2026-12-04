@@ -67,7 +67,7 @@ async function resolveHomeDirectory($: EngineInterface): Promise<string> {
 
 ### Temporary Directory Fallback Chain
 
-Similarly, for temporary file handling (e.g. scratchpad inspection in `close-checklist`):
+Similarly, for temporary file handling:
 
 ```typescript
 async function resolveTempDirectory($: EngineInterface): Promise<string> {
