@@ -21,8 +21,9 @@ const TEST_WRITER_ROLES = new Set([
   'test-writer',
 ])
 
+// Claude Code namespaces plugin agents as `<plugin>:<agent>`; `/` covers path-style names.
 function stripNamespace(agentType: string): string {
-  return agentType.includes('/') ? agentType.split('/').pop()! : agentType
+  return agentType.split(/[/:]/).pop()!
 }
 
 export function isImplementerRole(agentType: string | undefined): boolean {

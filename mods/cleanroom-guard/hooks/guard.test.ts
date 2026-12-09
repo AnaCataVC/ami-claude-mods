@@ -48,6 +48,11 @@ const cases: Case[] = [
   ['page-builder', 'Read', { file_path: 'tests/test_api.py' }, false],
   ['qa-reviewer', 'Read', { file_path: 'src/app/api.py' }, false],
   [undefined, 'Read', { file_path: 'tests/test_api.py' }, false],
+  // Claude Code namespaces plugin agents as `<plugin>:<agent>`.
+  ['amiga-ia:ami-cleanroom-builder', 'Read', { file_path: 'tests/test_api.py' }, true],
+  ['amiga-ia-cleanroom:ami-cleanroom-tester', 'Read', { file_path: 'src/app/api.py' }, true],
+  ['amiga-ia/ami-cleanroom-builder', 'Read', { file_path: 'tests/test_api.py' }, true],
+  ['amiga-ia:qa-reviewer', 'Read', { file_path: 'src/app/api.py' }, false],
 ]
 
 test('cleanroom decision table', async () => {
