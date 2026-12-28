@@ -67,7 +67,9 @@ function fakeEngine(on: On, lang?: string | 'reject', env: Record<string, string
   return { processes, clock, state, statuses, commands, listed }
 }
 
-async function runStart($: Parameters<Parameters<typeof test>[1]>[0], on: On, lang?: string) {
+type TestEngine = Parameters<Extract<Parameters<typeof test>[1], (...args: any[]) => unknown>>[0]
+
+async function runStart($: TestEngine, on: On, lang?: string) {
   const engine = fakeEngine(on, lang)
   await $.session.start({ source: 'startup', cwd: 'C:/proj' } as never)
   await engine.clock.settle()
@@ -131,7 +133,7 @@ test('CLAUDE_CONFIG_DIR wins over the home directory for the session registry', 
 
 const PANE = { surface: 'terminal', component: 'Pane', requestId: 'orchestrate-plan', props: {} } as never
 
-async function paneText($: Parameters<Parameters<typeof test>[1]>[0], on: On, lang?: string) {
+async function paneText($: TestEngine, on: On, lang?: string) {
   const engine = await runStart($, on, lang)
   return { engine, text: JSON.stringify(await $.ui.render(PANE)) }
 }
@@ -162,7 +164,7 @@ test('en: the status line counts use the display-map words, not the Spanish ones
 // Description and hint of every registered command follow the language.
 const table = (lang: 'en' | 'es') => Object.values(messages[lang]) as unknown[]
 
-async function registeredCommands($: Parameters<Parameters<typeof test>[1]>[0], on: On, lang?: string) {
+async function registeredCommands($: TestEngine, on: On, lang?: string) {
   const engine = await runStart($, on, lang)
   expect(engine.commands.length).toBeGreaterThan(0)
   return engine.commands

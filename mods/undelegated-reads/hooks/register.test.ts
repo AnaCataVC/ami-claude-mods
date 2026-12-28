@@ -50,7 +50,9 @@ test('counts reads, blocks exactly at the threshold and restarts from 0', async 
   expect(count()).toBe(1)
 })
 
-async function statusAt(lang: string | undefined, $: Parameters<Parameters<typeof test>[1]>[0], on: On) {
+type TestEngine = Parameters<Extract<Parameters<typeof test>[1], (...args: any[]) => unknown>>[0]
+
+async function statusAt(lang: string | undefined, $: TestEngine, on: On) {
   fakeEngine(on, lang === undefined ? {} : { CLAUDE_MODS_LANG: lang })
   await $.session.start({ source: 'startup', cwd: 'C:/proj' } as never)
   for (let i = 1; i < WARN_FROM; i += 1) {

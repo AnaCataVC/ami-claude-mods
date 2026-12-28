@@ -81,10 +81,11 @@ test('es: an empty pane says so instead of drawing nothing', async ($, on) => {
   await ui.unmount()
 })
 
-type Mounted = Awaited<ReturnType<Parameters<Parameters<typeof test>[1]>[0]['ui']['mount']>>
+type TestEngine = Parameters<Extract<Parameters<typeof test>[1], (...args: any[]) => unknown>>[0]
+type Mounted = Awaited<ReturnType<TestEngine['ui']['mount']>>
 
 // Labels of every button and text in the pane, to find the "all" filter chip wherever it is drawn.
-const visibleLabels = async (ui: Mounted) => [
+const visibleLabels = async (ui: Pick<Mounted, 'findAll'>) => [
   ...(await ui.findAll({ type: 'Button' })).map(node => String(node.props.label)),
   ...(await ui.findAll({ type: 'Text' })).map(node => String(node.text)),
 ]

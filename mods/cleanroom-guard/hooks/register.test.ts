@@ -3,8 +3,10 @@ import { expect, test } from 'claude-code/testing'
 
 type Setup = { lang?: string | 'reject' }
 
+type TestEngine = Parameters<Extract<Parameters<typeof test>[1], (...args: any[]) => unknown>>[0]
+
 // Starts the session so the mod reads CLAUDE_MODS_LANG.
-async function startSession($: Parameters<Parameters<typeof test>[1]>[0]) {
+async function startSession($: TestEngine) {
   await $.session.start({ source: 'startup', cwd: 'C:\\proj' } as never)
 }
 
@@ -14,16 +16,16 @@ function fakeEngine(on: On, toasts: string[] = [], clock = { now: 1_000_000 }, s
     return { value: setup.lang } as never
   })
   on('session.start', async (_$, e) => ({ cwd: e.cwd }) as never)
-  on('ui.toast' as never, async (_$: unknown, e: { text: string }) => (toasts.push(e.text), { value: {} }) as never)
-  on('clock.now' as never, async () => ({ value: clock.now }) as never)
-  on('agent.list' as never, async () => ({
+  on('ui.toast' as never, (async (_$: unknown, e: { text: string }) => (toasts.push(e.text), { value: {} }) as never) as never)
+  on('clock.now' as never, (async () => ({ value: clock.now }) as never) as never)
+  on('agent.list' as never, (async () => ({
     value: [
       { id: 'impl1', type: 'code-implementer' },
       { id: 'tw1', type: 'test-writer' },
       { id: 'builder1', type: 'ami-cleanroom-builder' },
       { id: 'tester1', type: 'ami-cleanroom-tester' },
     ],
-  }) as never)
+  }) as never) as never)
   on('tool.call', async () => ({ result: 'ok' }) as never)
 }
 
