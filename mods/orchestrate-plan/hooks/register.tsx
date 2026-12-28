@@ -288,7 +288,7 @@ export const register: Register = on => {
     const text = t(await read($, lang))
     // An explicit path (e.g. a plan written under ~/.claude/plans) overrides the folder search.
     // The desktop app appends a <widget_context_hint> block to the args; only the first line is the path.
-    const given = e.args.replace(/<widget_context_hint>[\s\S]*/, '').trim().split(/\r?\n/)[0].trim().replace(/^["']|["']$/g, '')
+    const given = (e.args.replace(/<widget_context_hint>[\s\S]*/, '').trim().split(/\r?\n/)[0] ?? '').trim().replace(/^["']|["']$/g, '')
     let resolved = given
     if (given) {
       const failure = await statFailure($, given)

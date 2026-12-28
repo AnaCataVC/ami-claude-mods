@@ -48,9 +48,9 @@ function unquote(token: string): string {
 // Anything else (inline commands, URLs) is shown untouched.
 export function shortCommand(command: string): string {
   const fileFlag = command.match(FILE_FLAG_VALUE)
-  if (fileFlag) return baseName(unquote(fileFlag[1]))
+  if (fileFlag) return baseName(unquote(fileFlag[1] ?? ''))
   for (const match of command.matchAll(TOKEN)) {
-    const token = match[1] ?? match[2] ?? match[3]
+    const token = match[1] ?? match[2] ?? match[3] ?? ''
     if (SCRIPT_EXTENSION.test(token)) return baseName(token)
   }
   return command

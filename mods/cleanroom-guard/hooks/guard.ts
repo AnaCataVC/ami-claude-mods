@@ -93,13 +93,17 @@ function violationOf(agentType: string | undefined, call: Call): Violation | und
 
   if (isImpl) {
     const hit = candidates.find(isTestPath)
-    return hit && { target: hit, reason: `cleanroom: ${agentType} cannot ${verb} tests (${hit}). Work strictly from the interface contract.` }
+    return hit
+      ? { target: hit, reason: `cleanroom: ${agentType} cannot ${verb} tests (${hit}). Work strictly from the interface contract.` }
+      : undefined
   }
 
   // The test writer may write only test paths, whatever the extension.
   if (WRITE_TOOLS.has(call.tool)) {
     const outside = candidates.find(path => path && !isTestPath(path))
-    return outside && { target: outside, reason: `cleanroom: ${agentType} may only write tests (${outside}).` }
+    return outside
+      ? { target: outside, reason: `cleanroom: ${agentType} may only write tests (${outside}).` }
+      : undefined
   }
   if (isShell && GIT_UNCOMMITTED_READ.test(command)) {
     return {
@@ -108,7 +112,9 @@ function violationOf(agentType: string | undefined, call: Call): Violation | und
   }
   // Only files are blocked for reads: directory-wide Grep/Glob stay open to locate tests.
   const hit = candidates.find(isProductionSource)
-  return hit && { target: hit, reason: `cleanroom: ${agentType} cannot ${verb} working tree production code (${hit}). Use \`git show HEAD:<path>\` or the contract.` }
+  return hit
+    ? { target: hit, reason: `cleanroom: ${agentType} cannot ${verb} working tree production code (${hit}). Use \`git show HEAD:<path>\` or the contract.` }
+    : undefined
 }
 
 // Deny reason sent to the model (English, with the full path and the way out).
