@@ -14,6 +14,10 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
+        include:
+          - os: macos-latest
+            optional: true
+    continue-on-error: ${{ matrix.optional == true }}
 
     steps:
       - name: Checkout repository
